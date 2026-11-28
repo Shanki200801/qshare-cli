@@ -1,6 +1,7 @@
 # Binaries
-qshare
-qshare-cli
+/qshare
+/qshare-relay
+/dist/
 *.exe
 *.dll
 *.so
