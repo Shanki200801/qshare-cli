@@ -178,7 +178,7 @@ func main() {
 				}
 			}
 			servers := []string{"stun.l.google.com:19302", "stun1.l.google.com:19302", "stun.cloudflare.com:3478"}
-			fmt.Println("\nNAT check (same local UDP port -> several STUN servers):")
+			fmt.Println("\nIPv4 NAT check (same local UDP port -> several STUN servers):")
 			rep, err := p2p.CheckNAT(servers, 3*time.Second)
 			if err != nil {
 				return err
@@ -191,8 +191,9 @@ func main() {
 					fmt.Printf("  %-28s %v\n", s, rep.Errors[s])
 				}
 			}
-			fmt.Printf("\nVerdict: %s\n", rep.Verdict())
-			fmt.Println("(Both peers matter: a direct connection needs at least one side with a friendly NAT.)")
+			fmt.Printf("\nIPv4 verdict: %s\n", rep.Verdict())
+			fmt.Println("Notes: only IPv4 is checked. If both peers have IPv6 (common on mobile data),")
+			fmt.Println("a direct path may work anyway. Both peers matter, and VPNs often prevent direct connections.")
 			return nil
 		},
 	}

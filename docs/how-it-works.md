@@ -248,8 +248,18 @@ How to read these:
   a different public port per destination.
 
 Both sides gathered server-reflexive candidates (`host×12 srflx×8` vs `host×4 srflx×4`),
-so STUN worked. But a symmetric NAT on one side, combined with port-restricted
-filtering on the other, defeats hole punching. The fallback did exactly its job.
+so STUN worked and outbound UDP wasn't blocked. `doctor` measures NAT *mapping* only.
+The rest is **inferred** from the failure: either the runner's NAT *filters* by
+source port (common for cloud NAT), or WARP drops unsolicited inbound UDP. With a
+symmetric mapping on one side, either one defeats hole punching. The fallback did
+exactly its job.
+
+**What has and hasn't been observed:** direct transfers have been verified with
+both peers on one machine (locally and in CI on Linux, macOS and Windows), using
+host candidates over both IPv4 and IPv6. A direct connection **across two different
+networks** hasn't been observed yet. The only cross-network test so far was from a
+machine behind a VPN with symmetric NAT. `doctor` checks IPv4 only. Two peers with
+public IPv6 can often connect directly regardless of the IPv4 NAT type.
 
 ## Known limitations / future work
 
