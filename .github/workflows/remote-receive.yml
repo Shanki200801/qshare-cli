@@ -1,0 +1,36 @@
+name: remote receive (NAT test)
+# Manual cross-network test: run `qshare send <junk-file>` on your machine,
+# then trigger this with the code. A GitHub-hosted runner (different network,
+# different NAT) installs the latest release and receives the file.
+# The code appears in public logs, so only send throwaway test data.
+on:
+  workflow_dispatch:
+    inputs:
+      code:
+        description: "qshare code from the sender"
+        required: true
+      relay_only:
+        description: "force relay path"
+        type: boolean
+        default: false
+jobs:
+  receive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install latest release
+        run: curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/main/scripts/install.sh | INSTALL_DIR=$HOME/bin sh
+      - name: Receive
+        env:
+          CODE: ${{ inputs.code }}
+          RELAY_ONLY: ${{ inputs.relay_only }}
+        run: |
+          mkdir -p out && cd out
+          flags="--yes"
+          [ "$RELAY_ONLY" = "true" ] && flags="$flags --relay-only"
+          start=$(date +%s.%N)
+          $HOME/bin/qshare receive "$CODE" $flags
+          end=$(date +%s.%N)
+          ls -la
+          sha256sum *
+          echo "elapsed: $(echo "$end - $start" | bc) s"
