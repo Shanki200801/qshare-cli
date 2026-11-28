@@ -21,3 +21,7 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  install-check:
+    needs: release
+    uses: ./.github/workflows/install-check.yml
