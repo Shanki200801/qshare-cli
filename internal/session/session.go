@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -484,12 +485,21 @@ func Receive(ctx context.Context, opts Options, code, outPath string, accept fun
 	return res, nil
 }
 
-// safeName keeps only the final path element of the sender's file name.
+// safeName keeps only the final element of the sender's file name. It uses
+// the slash-only "path" package (not "path/filepath") so the result is the
+// same on every OS, and replaces characters Windows forbids in file names
+// (":" would otherwise write an NTFS alternate data stream).
 func safeName(name string) (string, error) {
-	base := filepath.Base(filepath.Clean("/" + strings.ReplaceAll(name, "\\", "/")))
+	base := path.Base(path.Clean("/" + strings.ReplaceAll(name, "\\", "/")))
 	if base == "/" || base == "." || base == ".." || base == "" || strings.ContainsRune(base, 0) {
 		return "", fmt.Errorf("unsafe file name %q", name)
 	}
+	base = strings.Map(func(r rune) rune {
+		if r < 32 || strings.ContainsRune(`<>:"|?*`, r) {
+			return '_'
+		}
+		return r
+	}, base)
 	return base, nil
 }
 

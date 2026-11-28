@@ -173,7 +173,7 @@ func TestDirectory(t *testing.T) {
 }
 
 func TestSafeName(t *testing.T) {
-	for in, want := range map[string]string{"a.txt": "a.txt", "../../etc/passwd": "passwd", `..\..\x.exe`: "x.exe", "/abs/y": "y"} {
+	for in, want := range map[string]string{"a.txt": "a.txt", "../../etc/passwd": "passwd", `..\..\x.exe`: "x.exe", "/abs/y": "y", "C:evil.txt": "C_evil.txt", "a\nb": "a_b"} {
 		if got, err := safeName(in); err != nil || got != want {
 			t.Errorf("safeName(%q) = %q, %v", in, got, err)
 		}
