@@ -24,7 +24,7 @@ docker build -t qshare-relay .                       # relay image (what Render 
 ## Layout
 
 - `cmd/qshare`: Cobra CLI. `main.defaultRelay` is the public relay URL.
-- `cmd/qshare-relay`: relay binary. Env vars: `PORT`, `MAX_RELAY_BYTES`, `JOINS_PER_MIN`, `TRUST_PROXY`.
+- `cmd/qshare-relay`: relay binary. Env vars: `PORT`, `MAX_RELAY_BYTES`, `JOINS_PER_MIN`, `PROXY_HOPS`.
 - `internal/session`: the protocol state machine (`Send` / `Receive`). Start here.
 - `internal/relayserver`, `internal/relayclient`: WebSocket pairing/forwarding and dialing.
 - `internal/p2p`: pion WebRTC; a detached data channel adapted to a byte stream with backpressure.

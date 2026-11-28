@@ -86,8 +86,8 @@ The relay is also hardened:
 
 ### 3. PAKE: turning a short code into a strong key
 
-The v1 design was `key = SHA256(code)`. The problem is that anyone who sees the
-ciphertext, including the relay operator, can try all ~115k possible v1 codes offline in
+The original prototype used `key = SHA256(code)`. The problem is that anyone who sees the
+ciphertext, including the relay operator, can try all ~115k possible prototype codes offline in
 milliseconds.
 
 **PAKE (Password-Authenticated Key Exchange)** fixes this. qshare uses
@@ -200,9 +200,9 @@ The tests in `internal/crypto/crypto_test.go` actually perform these attacks.
 - Folders arrive as a zip. Unzipping rejects entries that would escape the target folder
   (**zip slip**) and skips symlinks.
 
-## Bugs fixed from v1
+## Bugs fixed from the original prototype
 
-| v1 bug | Effect | Fix |
+| Prototype bug | Effect | Fix |
 |---|---|---|
 | `fmt.Sscanf("%s[^:]:%s")`: Go has no `[^:]` scansets, and `%s` reads to whitespace | **Every** handshake failed with "invalid handshake" | Explicit protocol; room and role are URL query params |
 | A `bufio.Reader` peeked at the handshake and was then thrown away | The handshake bytes (and the start of the file) were lost | `wire.ReadLine` reads byte by byte and never over-reads; a regression test covers it |

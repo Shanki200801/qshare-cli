@@ -21,8 +21,23 @@ jobs:
           sleep 1
           scripts/e2e.sh /tmp/qshare ws://localhost:18080 50
 
+  cross-os:
+    # Release binaries ship for macOS and Windows too; run the full session
+    # tests (incl. direct P2P on loopback) there.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go test -count=1 ./...
+
   deploy-relay:
-    needs: test
+    needs: [test, cross-os]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:

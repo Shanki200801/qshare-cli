@@ -101,4 +101,4 @@ PORT=18080 JOINS_PER_MIN=0 /tmp/qshare-relay &
 scripts/e2e.sh /tmp/qshare ws://localhost:18080       # real-binary end-to-end matrix
 ```
 
-To release, push a tag like `v2.0.0`. GitHub Actions runs GoReleaser and publishes the binaries.
+To release, push a tag like `v1.1.0`. GitHub Actions runs GoReleaser and publishes the binaries.
