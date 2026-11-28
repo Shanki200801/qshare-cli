@@ -42,6 +42,7 @@ qshare send <file-or-folder>          # prints a code
 qshare receive <code>                 # saves with the sender's file name
 qshare receive <code> -o out.pdf      # choose where to save
 qshare receive <code> --yes           # don't ask for confirmation
+qshare doctor                         # is the relay up? will direct P2P work on this network?
 ```
 
 | Flag | Meaning |

@@ -220,18 +220,42 @@ The tests in `internal/crypto/crypto_test.go` actually perform these attacks.
 | Unit | Chunk boundaries (0, 1, 64 KiB±1); tamper, reorder, truncate, forged final flag; wrong key; zip slip; code parsing; no over-read | `internal/*/..._test.go` |
 | Integration | Real relay (`httptest`) + both sessions in one process: relay path, **direct path** (asserts the relay carried only ~6 KB for a 5 MB file), forced fallback, wrong code, `--ekey` mismatch, folders | `internal/session/session_test.go` |
 | End-to-end | Real binaries as separate processes against a relay container: 0 B to 200 MiB, direct/relay/fallback, folders with spaces, wrong code, 3 parallel transfers; sha256 compared | `scripts/e2e.sh` |
-| Deployed | The same e2e script against `wss://qshare-relay.onrender.com` | manual / CI |
+| Deployed | The same e2e script against `wss://qshare-relay.onrender.com` | manual |
+| Cross-network | Laptop sends; a GitHub-hosted runner installs the release and receives | `.github/workflows/remote-receive.yml` |
+| Cross-OS | Full test suite on Linux, macOS, Windows | CI |
 
 All tests run with `-race` in CI.
 
-Measured on one machine (loopback, so these show overhead, not internet speed):
-200 MiB took ~2 s relayed and ~6 s direct. Direct is slower on loopback because
-pion's SCTP stack is less optimized than TCP. Over the internet the free relay is the
-bottleneck, so direct wins there: against the deployed Render relay, 50 MiB took
-17 s relayed vs 2 s direct.
+### Measured results
+
+| Setup | Size | Path | Time |
+|---|---|---|---|
+| Same machine, local relay container | 200 MiB | relay | ~2 s |
+| Same machine, local relay container | 200 MiB | direct | ~6 s |
+| Same machine, public Render relay | 50 MiB | relay | 17 s |
+| Laptop (home ISP + Cloudflare WARP) → GitHub runner (Azure), public relay | 20 MiB | relay (direct failed, see below) | ~17 s |
+
+How to read these:
+- On one machine, "direct" is loopback, so it only measures overhead. pion's SCTP
+  is slower than plain TCP there.
+- Through the public relay, every byte goes laptop → Render (Singapore) → receiver,
+  at roughly 1–3 MB/s on the free tier. That's the cost a working direct path avoids.
+
+**Why the cross-network test fell back to the relay**: `qshare doctor` on each side showed:
+- The GitHub runner has an *endpoint-independent* (cone) NAT: the same public port
+  for every STUN server.
+- The laptop, behind Cloudflare WARP, has an *endpoint-dependent* (symmetric) NAT:
+  a different public port per destination.
+
+Both sides gathered server-reflexive candidates (`host×12 srflx×8` vs `host×4 srflx×4`),
+so STUN worked. But a symmetric NAT on one side, combined with port-restricted
+filtering on the other, defeats hole punching. The fallback did exactly its job.
 
 ## Known limitations / future work
 
+- **Diagnosing it:** `qshare doctor` reports the relay's health and your NAT type
+  (it asks several STUN servers from one UDP socket and compares the ports they
+  see). When the direct path fails, `send` prints both sides' ICE candidate counts.
 - **No TURN server.** Two peers behind symmetric NAT use the relay. That's fine,
   just slower and capped at 2 GiB.
 - **No resume.** An interrupted transfer starts over. Resume would need the receiver
