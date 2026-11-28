@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Install latest release
         run: curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/main/scripts/install.sh | INSTALL_DIR=$HOME/bin sh
+      - name: NAT check (runner side)
+        run: $HOME/bin/qshare doctor || true
       - name: Receive
         env:
           CODE: ${{ inputs.code }}

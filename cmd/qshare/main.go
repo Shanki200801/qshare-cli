@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"os/signal"
 	"strings"
@@ -17,6 +18,7 @@ import (
 	"golang.org/x/term"
 
 	"github.com/Shanki200801/qshare-cli/internal/p2p"
+	"github.com/Shanki200801/qshare-cli/internal/relayclient"
 	"github.com/Shanki200801/qshare-cli/internal/session"
 )
 
@@ -150,7 +152,47 @@ func main() {
 	receive.Flags().StringVarP(&output, "output", "o", "", "where to save (default: sender's file name in the current directory)")
 	receive.Flags().BoolVarP(&yes, "yes", "y", false, "accept without asking")
 
-	root.AddCommand(send, receive)
+	doctor := &cobra.Command{
+		Use:   "doctor",
+		Short: "Check relay reachability and whether your network allows direct connections",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			addr := relayAddr(relay)
+			fmt.Printf("Relay: %s\n", addr)
+			if u, err := relayclient.URL(addr); err == nil {
+				health := strings.Replace(strings.Replace(u, "wss://", "https://", 1), "ws://", "http://", 1)
+				health = strings.TrimSuffix(health, "/ws") + "/healthz"
+				start := time.Now()
+				client := &http.Client{Timeout: 90 * time.Second}
+				fmt.Println("  checking (a sleeping free-tier relay can take ~1 min to wake)...")
+				if resp, err := client.Get(health); err != nil {
+					fmt.Printf("  unreachable: %v\n", err)
+				} else {
+					resp.Body.Close()
+					fmt.Printf("  %s in %v\n", resp.Status, time.Since(start).Round(time.Millisecond))
+				}
+			}
+			servers := []string{"stun.l.google.com:19302", "stun1.l.google.com:19302", "stun.cloudflare.com:3478"}
+			fmt.Println("\nNAT check (same local UDP port -> several STUN servers):")
+			rep, err := p2p.CheckNAT(servers, 3*time.Second)
+			if err != nil {
+				return err
+			}
+			fmt.Printf("  local %s\n", rep.Local)
+			for _, s := range servers {
+				if m, ok := rep.Mapped[s]; ok {
+					fmt.Printf("  %-28s sees you as %s\n", s, m)
+				} else {
+					fmt.Printf("  %-28s %v\n", s, rep.Errors[s])
+				}
+			}
+			fmt.Printf("\nVerdict: %s\n", rep.Verdict())
+			fmt.Println("(Both peers matter: a direct connection needs at least one side with a friendly NAT.)")
+			return nil
+		},
+	}
+
+	root.AddCommand(send, receive, doctor)
 	if err := root.ExecuteContext(ctx); err != nil {
 		if ctx.Err() != nil {
 			fmt.Fprintln(os.Stderr, "\nCancelled.")

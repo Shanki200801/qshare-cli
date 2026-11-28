@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"strings"
 	"sync"
 	"time"
 
@@ -261,3 +262,34 @@ func (s *Stream) Flush(timeout time.Duration) {
 }
 
 func (s *Stream) Close() error { return s.raw.Close() }
+
+// Candidates summarizes the ICE candidate types in our and the peer's SDP,
+// e.g. "you: host×2 srflx×1; peer: host×1 srflx×1". Used to explain why a
+// direct connection didn't open: no srflx means STUN failed (UDP blocked);
+// srflx on both sides that still fails usually means symmetric NAT.
+func (p *Peer) Candidates() string {
+	count := func(sd *webrtc.SessionDescription) string {
+		if sd == nil {
+			return "none"
+		}
+		n := map[string]int{}
+		for _, line := range strings.Split(sd.SDP, "\n") {
+			if i := strings.Index(line, " typ "); strings.HasPrefix(line, "a=candidate:") && i >= 0 {
+				if f := strings.Fields(line[i+5:]); len(f) > 0 {
+					n[f[0]]++
+				}
+			}
+		}
+		if len(n) == 0 {
+			return "none"
+		}
+		var parts []string
+		for _, typ := range []string{"host", "srflx", "prflx", "relay"} {
+			if n[typ] > 0 {
+				parts = append(parts, fmt.Sprintf("%s×%d", typ, n[typ]))
+			}
+		}
+		return strings.Join(parts, " ")
+	}
+	return "you: " + count(p.pc.LocalDescription()) + "; peer: " + count(p.pc.RemoteDescription())
+}

@@ -195,6 +195,10 @@ func Send(ctx context.Context, opts Options, src string, onCode func(code string
 				res.Path, res.Route = pathDirect, peer.Route()
 			}
 		}
+		if res.Path != pathDirect {
+			opts.log("Direct connection didn't open (candidates %s).", peer.Candidates())
+			opts.log("Likely a VPN, a strict/symmetric NAT (mobile, CGNAT) or a firewall blocking UDP. Falling back.")
+		}
 	}
 	if err := sendSealed(conn, keys, wire.MsgPath, []byte(res.Path)); err != nil {
 		return nil, err
