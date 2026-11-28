@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -41,6 +42,10 @@ func relayAddr(flag string) string {
 }
 
 func main() {
+	// `go install ...@vX.Y.Z` doesn't run our ldflags, but Go embeds the module version.
+	if bi, ok := debug.ReadBuildInfo(); ok && version == "dev" && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
+		version = strings.TrimPrefix(bi.Main.Version, "v")
+	}
 	var (
 		relay         string
 		ekey          string
