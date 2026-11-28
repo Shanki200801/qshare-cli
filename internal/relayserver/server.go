@@ -20,6 +20,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"os"
 	"regexp"
 	"strings"
 	"sync"
@@ -36,8 +37,13 @@ type Config struct {
 	JoinsPerMin   int           // per-IP connection attempts per minute
 	MissesPerMin  int           // per-IP lookups of unknown rooms per minute
 	PingInterval  time.Duration
-	TrustProxy    bool // read client IP from X-Forwarded-For (set when behind a PaaS proxy)
-	Logger        *slog.Logger
+	// ProxyHops is how many reverse proxies we trust in front of the relay.
+	// The client IP is the entry that many places from the RIGHT of
+	// X-Forwarded-For: those are appended by our proxies. Entries further left
+	// are whatever the client sent, so trusting them would let anyone spoof
+	// their IP and dodge rate limits. 0 = ignore the header.
+	ProxyHops int
+	Logger    *slog.Logger
 }
 
 func DefaultConfig() Config {
@@ -116,9 +122,17 @@ func (s *Server) StartJanitor(ctx context.Context) {
 var roomRe = regexp.MustCompile(`^[0-9]{1,6}$`)
 
 func (s *Server) clientIP(r *http.Request) string {
-	if s.cfg.TrustProxy {
-		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-			return strings.TrimSpace(strings.Split(xff, ",")[0])
+	if s.cfg.ProxyHops > 0 {
+		var hops []string
+		for _, h := range r.Header.Values("X-Forwarded-For") {
+			for _, part := range strings.Split(h, ",") {
+				if p := strings.TrimSpace(part); p != "" {
+					hops = append(hops, p)
+				}
+			}
+		}
+		if i := len(hops) - s.cfg.ProxyHops; i >= 0 && i < len(hops) {
+			return hops[i]
 		}
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
@@ -151,6 +165,9 @@ func (s *Server) handleWS(w http.ResponseWriter, r *http.Request) {
 	go keepAlive(ctx, c, s.cfg.PingInterval)
 
 	log := s.cfg.Logger.With("room", room, "role", role, "ip", ip)
+	if os.Getenv("DEBUG_XFF") == "1" {
+		log = log.With("xff", r.Header.Values("X-Forwarded-For"), "remote", r.RemoteAddr)
+	}
 	if role == "send" {
 		s.handleSender(ctx, log, room, p)
 	} else {

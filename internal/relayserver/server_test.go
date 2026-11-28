@@ -111,3 +111,21 @@ func TestRelayByteCap(t *testing.T) {
 		t.Fatalf("cap not enforced: forwarded %d bytes", n)
 	}
 }
+
+func TestClientIPIgnoresSpoofedXFF(t *testing.T) {
+	s := New(Config{ProxyHops: 1})
+	r := httptest.NewRequest("GET", "/ws", nil)
+	r.RemoteAddr = "10.0.0.1:5555"
+	r.Header.Set("X-Forwarded-For", "1.2.3.4, 203.0.113.7") // client lied "1.2.3.4"; proxy appended the real IP
+	if got := s.clientIP(r); got != "203.0.113.7" {
+		t.Fatalf("got %s", got)
+	}
+	s = New(Config{ProxyHops: 2})
+	if got := s.clientIP(r); got != "1.2.3.4" {
+		t.Fatalf("hops=2: got %s", got)
+	}
+	s = New(Config{})
+	if got := s.clientIP(r); got != "10.0.0.1" {
+		t.Fatalf("no proxy: got %s", got)
+	}
+}

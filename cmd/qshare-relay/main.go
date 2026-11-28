@@ -20,7 +20,9 @@ func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
 	cfg := relayserver.DefaultConfig()
 	cfg.Logger = logger
-	cfg.TrustProxy = os.Getenv("TRUST_PROXY") == "1"
+	if v, err := strconv.Atoi(os.Getenv("PROXY_HOPS")); err == nil {
+		cfg.ProxyHops = v
+	}
 	if v, err := strconv.ParseInt(os.Getenv("MAX_RELAY_BYTES"), 10, 64); err == nil {
 		cfg.MaxRelayBytes = v
 	}
@@ -47,7 +49,7 @@ func main() {
 		defer cancel()
 		hs.Shutdown(shutdown)
 	}()
-	logger.Info("qshare relay listening", "port", port, "trust_proxy", cfg.TrustProxy, "max_relay_bytes", cfg.MaxRelayBytes)
+	logger.Info("qshare relay listening", "port", port, "proxy_hops", cfg.ProxyHops, "max_relay_bytes", cfg.MaxRelayBytes)
 	if err := hs.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		logger.Error("server failed", "err", err)
 		os.Exit(1)
