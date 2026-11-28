@@ -227,7 +227,8 @@ All tests run with `-race` in CI.
 Measured on one machine (loopback, so these show overhead, not internet speed):
 200 MiB took ~2 s relayed and ~6 s direct. Direct is slower on loopback because
 pion's SCTP stack is less optimized than TCP. Over the internet the free relay is the
-bottleneck, so direct wins there.
+bottleneck, so direct wins there: against the deployed Render relay, 50 MiB took
+17 s relayed vs 2 s direct.
 
 ## Known limitations / future work
 
