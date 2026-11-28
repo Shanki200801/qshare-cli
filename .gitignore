@@ -15,8 +15,6 @@ qshare-cli
 # Go vendor directory
 vendor/
 
-# Go module cache
-go.sum
 
 # IDE specific files
 .idea/
