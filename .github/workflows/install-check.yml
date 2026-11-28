@@ -1,0 +1,24 @@
+name: install check
+# Verifies the two ways users install qshare, on a clean machine.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - name: One-line installer
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/main/scripts/install.sh | INSTALL_DIR=$HOME/bin sh
+          $HOME/bin/qshare --version
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - name: go install (direct from GitHub, bypassing proxy caches)
+        env:
+          GOPROXY: direct
+          GOBIN: /tmp/gobin
+        run: |
+          go install github.com/${{ github.repository }}/cmd/qshare@latest
+          /tmp/gobin/qshare --version
