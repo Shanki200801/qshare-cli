@@ -1,0 +1,22 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test -race -count=1 ./...
+      - name: End-to-end (real binaries + relay)
+        run: |
+          go build -o /tmp/qshare ./cmd/qshare
+          go build -o /tmp/qshare-relay ./cmd/qshare-relay
+          PORT=18080 JOINS_PER_MIN=0 /tmp/qshare-relay &
+          sleep 1
+          scripts/e2e.sh /tmp/qshare ws://localhost:18080 50
