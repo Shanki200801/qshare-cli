@@ -1,10 +1,6 @@
-# Limitations
+# Limitations & improvements
 
-- Currently, files are read fully into memory using `os.ReadFile`. This approach is not suitable for very large files, as it can cause high memory usage or crashes.
+Superseded by v2. See "Known limitations / future work" in [docs/how-it-works.md](docs/how-it-works.md).
 
-# Improvements
-- When directories are sent, we auto zip and then transfer
-- implement chunked reading/streaming to handle large files efficiently. 
-- Sender is able to set a key with send flag which will be used to encrypt and decrypt
-- Make these functions accessable through REST APIs
-- Make mobile first web app to make the product more well rounded
+Done in v2 (from the original list): chunked streaming, directory zip/unzip, `--ekey`.
+Still open: REST/web client, mobile-first web app, transfer resume, TURN.

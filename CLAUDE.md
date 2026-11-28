@@ -1,103 +1,50 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code when working in this repository.
 
 ## Overview
 
-qshare is a secure, peer-to-peer encrypted file sharing CLI tool built in Go. It enables users to transfer files directly between machines using human-readable codes (e.g., "5-apple-7-tiger") with end-to-end encryption.
+qshare is an end-to-end encrypted file/folder transfer CLI in Go. Peers pair through a WebSocket
+relay using a short code, derive keys with a PAKE, try a direct WebRTC connection, and fall back
+to the relay. Design and rationale: `docs/how-it-works.md`.
 
-## Development Commands
+## Commands
 
-### Build
+Local Go may be older than `go.mod` requires (1.26). If so, run Go inside `golang:1.26` via Docker.
+
 ```bash
-# Build the main CLI tool
-go build -o qshare .
-
-# Build the relay server
-go build -o relay-server ./relay-server/relay-server.go
+go vet ./... && go test -race ./...                 # unit + integration (incl. direct P2P on loopback)
+go build -o /tmp/qshare ./cmd/qshare
+go build -o /tmp/qshare-relay ./cmd/qshare-relay
+PORT=18080 JOINS_PER_MIN=0 /tmp/qshare-relay &
+scripts/e2e.sh /tmp/qshare ws://localhost:18080 [MB]  # real-binary e2e matrix
+docker build -t qshare-relay .                       # relay image (what Render builds)
 ```
 
-### Run
-```bash
-# Start the relay server (required for file transfers)
-./relay-server
+## Layout
 
-# Send a file
-./qshare send --file path/to/file.txt
+- `cmd/qshare`: Cobra CLI. `main.defaultRelay` is the public relay URL.
+- `cmd/qshare-relay`: relay binary. Env vars: `PORT`, `MAX_RELAY_BYTES`, `JOINS_PER_MIN`, `TRUST_PROXY`.
+- `internal/session`: the protocol state machine (`Send` / `Receive`). Start here.
+- `internal/relayserver`, `internal/relayclient`: WebSocket pairing/forwarding and dialing.
+- `internal/p2p`: pion WebRTC; a detached data channel adapted to a byte stream with backpressure.
+- `internal/crypto`: HKDF keys, control AEAD, STREAM chunk encryption.
+- `internal/wire`: frames `[type][u32 len][payload]` and `ReadLine`.
+- `internal/codegen`, `internal/archive`.
 
-# Receive a file
-./qshare receive 7-tiger-cloud
-```
+## Invariants (don't break these)
 
-### Testing
-```bash
-# Run all tests
-go test ./...
+- Never read the relay connection through a buffered reader that can read past a message.
+  File bytes follow control messages on the same stream. Use `wire.ReadMsg`/`wire.ReadLine`.
+- Chunk nonces are counters under `Keys.Data`; control messages use random nonces under `Keys.Control`.
+  Never mix them.
+- The receiver writes to a temp file and renames only after size + final chunk + sha256 check.
+- Treat sender-supplied names and zip entries as untrusted (`safeName`, zip-slip check).
+- Protocol changes must keep `internal/session` tests and `scripts/e2e.sh` passing.
 
-# Run tests with coverage
-go test -cover ./...
+## Deploy / release
 
-# Run tests for a specific package
-go test ./internal/crypto
-```
-
-### Dependencies
-```bash
-# Download dependencies
-go mod download
-
-# Verify dependencies
-go mod verify
-
-# Tidy dependencies
-go mod tidy
-```
-
-## Architecture
-
-### Component Overview
-
-The application follows a modular architecture with clear separation of concerns:
-
-1. **Main CLI (`main.go`)**: Cobra-based CLI interface with `send` and `receive` commands
-2. **Relay Server (`relay-server/`)**: TCP server that facilitates peer discovery and connection
-3. **Internal Packages**: Core functionality organized by domain
-
-### Internal Package Structure
-
-- **`codegen`**: Generates memorable sharing codes using pattern `{digit}-{fruit}-{digit}-{animal}`
-- **`crypto`**: AES-GCM encryption with SHA-256 key derivation from sharing codes
-- **`transfer`**: Chunked file transfer (64KB chunks) with encryption, supports directory zipping
-- **`validate`**: Input validation for file paths and operations
-- **`relay`**: Connection management and security rate limiting
-
-### Data Flow
-
-1. **Sender Flow**:
-   - Generate unique code via `codegen.GenerateCode()`
-   - Connect to relay server on `localhost:4000`
-   - Register with code and wait for receiver
-   - Encrypt file in chunks using derived key
-   - Stream encrypted chunks to receiver
-
-2. **Receiver Flow**:
-   - Connect to relay server with provided code
-   - Derive decryption key from code
-   - Receive encrypted chunks
-   - Decrypt and save to disk
-
-### Security Features
-
-- **End-to-End Encryption**: AES-GCM with 256-bit keys
-- **Rate Limiting**: Prevents brute force attacks (5 attempts/minute per IP/code)
-- **Failed Handshake Protection**: Blocks codes after 3 failed attempts
-- **One-Time Codes**: Each transfer uses a unique code
-- **Optional Extra Key**: Additional entropy via `-ekey` flag
-
-### Key Design Decisions
-
-- **Chunked Transfer**: 64KB chunks for efficient memory usage and progress tracking
-- **Directory Support**: Automatic zipping/unzipping with metadata preservation
-- **Retry Support**: Optional reconnection within 2 minutes for interrupted transfers
-- **Binary Protocol**: BigEndian encoding for chunk length prefixes
-- **Channel-Based Relay**: Go channels for bidirectional peer communication
+- Relay: Render free web service `qshare-relay` (Docker, Singapore), URL `https://qshare-relay.onrender.com`.
+  CI deploys after tests pass on `main` when the `RENDER_DEPLOY_HOOK` secret is set.
+- `.github/workflows/keepalive.yml` pings `/healthz` every 10 min so the free instance stays warm.
+- CLI release: push a `v*` tag; `.github/workflows/release.yml` runs GoReleaser.

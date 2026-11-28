@@ -20,3 +20,15 @@ jobs:
           PORT=18080 JOINS_PER_MIN=0 /tmp/qshare-relay &
           sleep 1
           scripts/e2e.sh /tmp/qshare ws://localhost:18080 50
+
+  deploy-relay:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render deploy
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "RENDER_DEPLOY_HOOK not set; skipping"; exit 0; fi
+          curl -fsS -X POST "$HOOK" >/dev/null && echo "deploy triggered"
