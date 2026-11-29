@@ -273,7 +273,7 @@ That's why `doctor` labels its verdict IPv4-only.
 - **No resume.** An interrupted transfer starts over. Resume would need the receiver
   to report how many chunks it verified, and the sender to seek to that point
   (the STREAM counter makes this natural).
-- **Free-tier relay.** Cold starts take about a minute, and Render can restart it at
+- **Free-tier relay.** It's kept warm 06:30–03:00 IST. Outside that window, cold starts take about a minute, and Render can restart it at
   any time (in-flight relayed transfers would drop).
 - **Single relay instance.** Rooms live in memory. Scaling out would need sticky
   routing by room, or a shared store like Redis pub/sub.

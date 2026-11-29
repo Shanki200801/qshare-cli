@@ -109,8 +109,8 @@ To check a network ahead of time, run `qshare doctor`.
 ## Troubleshooting
 
 **"Relay not answering yet... retrying"** or a long wait before the code appears
-The free relay goes to sleep when nobody has used it for a while and takes up to a
-minute to wake up. Just wait; qshare retries on its own.
+The free relay sleeps between about 3:00 AM and 6:30 AM IST (and briefly after restarts)
+and takes up to a minute to wake up. Just wait; qshare retries on its own.
 
 **"no sender is waiting for that code"**
 Check the code for typos. If it's right, the sender closed their window, the code is

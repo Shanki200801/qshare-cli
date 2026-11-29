@@ -39,3 +39,5 @@ relay-server/relay-server
 
 #env files
 .env
+# Personal notes, kept local
+docs/interview-prep.md

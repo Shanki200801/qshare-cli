@@ -76,8 +76,8 @@ The full write-up is in [docs/how-it-works.md](docs/how-it-works.md).
 
 The default relay is `wss://qshare-relay.onrender.com/ws`, running on Render's free tier:
 
-- It sleeps after 15 minutes without traffic. The first transfer after that waits
-  about a minute while it wakes up. The CLI retries automatically.
+- It's kept awake from 6:30 AM to 3:00 AM IST. Outside those hours, the first transfer
+  waits about a minute while it wakes up. The CLI retries automatically.
 - Relayed transfers are capped at 2 GiB. Direct transfers don't go through the relay and have no cap.
 
 ### Run your own relay

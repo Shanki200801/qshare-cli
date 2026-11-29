@@ -46,5 +46,7 @@ docker build -t qshare-relay .                       # relay image (what Render 
 
 - Relay: Render free web service `qshare-relay` (Docker, Singapore), URL `https://qshare-relay.onrender.com`.
   CI deploys after tests pass on `main` when the `RENDER_DEPLOY_HOOK` secret is set.
-- `.github/workflows/keepalive.yml` pings `/healthz` every 10 min so the free instance stays warm.
+- `.github/workflows/keepalive.yml` pings `/healthz` every 10 min, 06:30–03:00 IST (01:00–21:30 UTC, ~640 h/month),
+  leaving headroom in Render's 750 free hours/workspace for the owner's other free service.
+- `scripts/install.sh` / `scripts/install.ps1` are the user-facing installers; `install-check.yml` tests them on every release.
 - CLI release: push a `v*` tag; `.github/workflows/release.yml` runs GoReleaser.

@@ -1,10 +1,13 @@
 name: keep relay awake
 # Render's free tier sleeps after 15 min without traffic and takes ~1 min to
-# wake. Pinging every 10 min keeps the public relay warm (best effort: GitHub
-# may delay scheduled runs).
+# wake. Pinging every 10 min keeps the public relay warm from 06:30 to ~03:00
+# IST (01:00-21:30 UTC, ~640 h/month of Render's 750 free hours). Outside that
+# window it still works; the first transfer just waits for a cold start.
+# Best effort: GitHub may delay scheduled runs.
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/10 1-20 * * *"
+    - cron: "0,10,20 21 * * *"
   workflow_dispatch:
 jobs:
   ping:
