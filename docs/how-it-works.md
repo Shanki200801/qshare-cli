@@ -234,6 +234,7 @@ All tests run with `-race` in CI.
 | Same machine, local relay container | 200 MiB | direct | ~6 s |
 | Same machine, public Render relay | 50 MiB | relay | 17 s |
 | Laptop (home ISP + Cloudflare WARP) → GitHub runner (Azure), public relay | 20 MiB | relay (direct failed, see below) | ~17 s |
+| Laptop (home broadband, Airtel) → MacBook (phone hotspot, Jio), WARP off | 50 MiB | **direct over IPv6**; relay carried 7.4 KB | ~67 s (hotspot-limited, ~0.8 MB/s) |
 
 How to read these:
 - On one machine, "direct" is loopback, so it only measures overhead. pion's SCTP
@@ -254,12 +255,13 @@ source port (common for cloud NAT), or WARP drops unsolicited inbound UDP. With 
 symmetric mapping on one side, either one defeats hole punching. The fallback did
 exactly its job.
 
-**What has and hasn't been observed:** direct transfers have been verified with
-both peers on one machine (locally and in CI on Linux, macOS and Windows), using
-host candidates over both IPv4 and IPv6. A direct connection **across two different
-networks** hasn't been observed yet. The only cross-network test so far was from a
-machine behind a VPN with symmetric NAT. `doctor` checks IPv4 only. Two peers with
-public IPv6 can often connect directly regardless of the IPv4 NAT type.
+**Cross-network direct, verified:** laptop on home broadband → MacBook on a phone
+hotspot, two different ISPs. ICE picked an **IPv6 host↔host** pair
+(`2401:4900:…` ↔ `2409:40f2:…`). The relay forwarded only 7.4 KB of handshake and
+signaling for the 50 MiB file, and both sides reported the same sha256. Notably, the
+laptop's IPv4 NAT was symmetric (likely carrier-grade NAT), so IPv4 hole punching would
+have failed. IPv6 needs no NAT, only a firewall that allows the outbound-initiated flow.
+That's why `doctor` labels its verdict IPv4-only.
 
 ## Known limitations / future work
 
