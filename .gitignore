@@ -41,3 +41,4 @@ relay-server/relay-server
 .env
 # Personal notes, kept local
 docs/interview-prep.md
+docs/crash-course.html
