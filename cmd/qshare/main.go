@@ -18,6 +18,7 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
 
+	"github.com/Shanki200801/qshare-cli/internal/codegen"
 	"github.com/Shanki200801/qshare-cli/internal/p2p"
 	"github.com/Shanki200801/qshare-cli/internal/relayclient"
 	"github.com/Shanki200801/qshare-cli/internal/session"
@@ -28,6 +29,8 @@ var (
 	version      = "dev"
 	defaultRelay = "wss://qshare-relay.onrender.com/ws"
 )
+
+const installURL = "https://github.com/Shanki200801/qshare-cli#install"
 
 func relayAddr(flag string) string {
 	if flag != "" {
@@ -105,9 +108,15 @@ func main() {
 				return errors.New("what should I send? usage: qshare send <file-or-folder>")
 			}
 			o := opts()
-			o.Log("Connecting to relay " + o.Relay + " ...")
+			o.Log("Connecting...")
 			res, err := session.Send(ctx, o, path, func(code string) {
-				fmt.Fprintf(os.Stderr, "\nYour code is: %s\n\nOn the other computer run:\n    qshare receive %s\n\nWaiting for receiver... (Ctrl-C to cancel)\n", code, code)
+				fmt.Fprintf(os.Stderr, "\nYour code is: %s\n\n", code)
+				fmt.Fprintf(os.Stderr, "Send this to your friend:\n")
+				fmt.Fprintf(os.Stderr, "  ----------------------------------------------------------------\n")
+				fmt.Fprintf(os.Stderr, "  I'm sending you a file with qshare. Run:  qshare %s\n", code)
+				fmt.Fprintf(os.Stderr, "  (Don't have qshare? Install it in one line: %s)\n", installURL)
+				fmt.Fprintf(os.Stderr, "  ----------------------------------------------------------------\n\n")
+				fmt.Fprintf(os.Stderr, "Waiting for them to connect... (keep this window open, Ctrl-C to cancel)\n")
 				if !stderrTTY {
 					fmt.Println(code) // machine-readable when piped
 				}
@@ -196,6 +205,28 @@ func main() {
 			fmt.Println("a direct path may work anyway. Both peers matter, and VPNs often prevent direct connections.")
 			return nil
 		},
+	}
+
+	// Shortcuts: `qshare <file-or-folder>` sends, `qshare <code>` receives.
+	root.Use = "qshare <file-or-folder | code>"
+	root.Example = "  qshare photo.jpg                  send a file (prints a code)\n" +
+		"  qshare ./holiday-pics             send a whole folder\n" +
+		"  qshare 417-amber-falcon-river     receive with the code you were given\n" +
+		"  qshare doctor                     check your connection"
+	root.Args = cobra.MaximumNArgs(1)
+	root.Flags().StringVarP(&output, "output", "o", "", "where to save when receiving")
+	root.Flags().BoolVarP(&yes, "yes", "y", false, "accept without asking when receiving")
+	root.RunE = func(cmd *cobra.Command, args []string) error {
+		if len(args) == 0 {
+			return cmd.Help()
+		}
+		if _, err := os.Stat(args[0]); err == nil {
+			return send.RunE(cmd, args)
+		}
+		if _, err := codegen.Nameplate(args[0]); err == nil {
+			return receive.RunE(cmd, args)
+		}
+		return fmt.Errorf("%q is neither a file/folder here nor a qshare code (like 417-amber-falcon-river)", args[0])
 	}
 
 	root.AddCommand(send, receive, doctor)

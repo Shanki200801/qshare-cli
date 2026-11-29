@@ -4,44 +4,43 @@ Send a file or folder to another computer with a short code. End-to-end encrypte
 peer-to-peer when the network allows it, and relayed when it doesn't.
 
 ```console
-$ qshare send report.pdf
+$ qshare holiday.jpg
 Your code is: 417-amber-falcon-river
-
-On the other computer run:
-    qshare receive 417-amber-falcon-river
 ```
 
 ```console
-$ qshare receive 417-amber-falcon-river
-Incoming file "report.pdf" (2.4 MiB) -> report.pdf
-Accept? [Y/n]
-Connected directly (peer-to-peer: host 192.168.1.5 <-> host 192.168.1.9)
-Received 2.4 MiB via direct, sha256 verified. Saved to report.pdf
+$ qshare 417-amber-falcon-river
+Received 3.0 MiB via direct, sha256 verified. Saved to holiday.jpg
 ```
 
-Inspired by [magic-wormhole](https://github.com/magic-wormhole/magic-wormhole) and
-[croc](https://github.com/schollz/croc), written in Go as a learning project.
+Works on Windows, macOS and Linux, on any network (VPNs, Cloudflare WARP and Tailscale included).
+No accounts, nothing stored in the cloud.
+
+**New here? Read the [usage guide](docs/usage.md).** It covers everything, with troubleshooting.
 
 ## Install
 
-**Linux / macOS**
+**macOS / Linux** (Terminal):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Shanki200801/qshare-cli/main/scripts/install.sh | sh
 ```
 
-**Windows**: download `qshare_windows_amd64.zip` from
-[Releases](https://github.com/Shanki200801/qshare-cli/releases/latest) and put `qshare.exe` on your PATH.
+**Windows** (PowerShell):
 
-**From source** (Go 1.26+): `go install github.com/Shanki200801/qshare-cli/cmd/qshare@latest`
+```powershell
+irm https://raw.githubusercontent.com/Shanki200801/qshare-cli/main/scripts/install.ps1 | iex
+```
+
+Or download a binary from [Releases](https://github.com/Shanki200801/qshare-cli/releases/latest),
+or `go install github.com/Shanki200801/qshare-cli/cmd/qshare@latest` (Go 1.26+).
 
 ## Usage
 
 ```sh
-qshare send <file-or-folder>          # prints a code
-qshare receive <code>                 # saves with the sender's file name
-qshare receive <code> -o out.pdf      # choose where to save
-qshare receive <code> --yes           # don't ask for confirmation
+qshare <file-or-folder>               # send: prints a code + a message to forward to your friend
+qshare <code>                         # receive: saves with the sender's file name
+qshare <code> -o out.pdf --yes        # choose where to save, don't ask
 qshare doctor                         # is the relay up? will direct P2P work on this network?
 ```
 
@@ -52,7 +51,8 @@ qshare doctor                         # is the relay up? will direct P2P work on
 | `--direct-timeout 10s` | How long to try peer-to-peer before falling back to the relay. |
 | `--relay <url>` | Use another relay (also `$QSHARE_RELAY`). |
 
-Folders are zipped on the fly and unpacked on the other side.
+Inspired by [magic-wormhole](https://github.com/magic-wormhole/magic-wormhole) and
+[croc](https://github.com/schollz/croc).
 
 ## How it works
 

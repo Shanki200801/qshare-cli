@@ -21,3 +21,13 @@ jobs:
         run: |
           go install github.com/${{ github.repository }}/cmd/qshare@latest
           /tmp/gobin/qshare --version
+
+  install-windows:
+    runs-on: windows-latest
+    steps:
+      - name: PowerShell installer
+        shell: pwsh
+        run: |
+          irm https://raw.githubusercontent.com/${{ github.repository }}/main/scripts/install.ps1 | iex
+          qshare --version
+          & "$env:LOCALAPPDATA\qshare\qshare.exe" --version
